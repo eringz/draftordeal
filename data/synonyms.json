@@ -1,0 +1,12 @@
+{
+  "python": [
+    "py",
+    "python3"
+  ],
+  "postgresql": [
+    "postgres"
+  ],
+  "javascript": [
+    "js"
+  ]
+}

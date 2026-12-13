@@ -1,0 +1,2 @@
+Junior Python Backend & Automation Developer
+We are looking for a developer experienced in py scripting, automated testing with pytest, data cleaning with pandas, and SQL databases. Familiarity with Clean Architecture and CLI tools is a plus.
