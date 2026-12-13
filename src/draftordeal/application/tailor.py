@@ -8,9 +8,12 @@ from draftordeal.application.matcher import (
     MatchResult,
     ScoredExperienceFact,
     ScoredProject,
-    ScoredSkill
+    ScoredSkill,
+    match_profile
 )
 from draftordeal.domain.models import Identity, ExperienceRole, ExperienceFact, Education, Certification
+from draftordeal.infrastructure.excel_loader import MasterProfile
+
 
 @dataclass(frozen=True)
 class SelectionConfig:
@@ -231,5 +234,35 @@ def build_tailored_resume(
         selected_certifications=select_certifications(certifications or [], config.max_certifications)
     )
     
+
+def tailor_resume_from_profile(
+    profile: MasterProfile,
+    job_target: JobTarget,
+    *,
+    synonym_map: dict[str, str] | None = None,
+    config: SelectionConfig = SelectionConfig(),
+    reference_year: int | None = None,
+    include_empty_roles: bool = False,
+) -> TailoredResume:
+    match_result = match_profile(
+        profile=profile,
+        job_target=job_target,
+        synonym_map=synonym_map,
+    )
+    selection = build_tailored_selection(
+        identity=profile.identity,
+        match_result=match_result,
+        config=config,
+    )
+    return build_tailored_resume(
+        selection=selection,
+        experience_roles=profile.experience_roles,
+        all_facts=profile.experience_facts,
+        education=profile.education,
+        certifications=profile.certifications,
+        config=config,
+        reference_year=reference_year,
+        include_empty_roles=include_empty_roles,
+    )
 
          

@@ -8,13 +8,15 @@ from draftordeal.application.matcher import (
     ScoredExperienceFact,
     ScoredProject,
     ScoredSkill,
+    match_profile
 )
 from draftordeal.application.tailor import (
     SelectionConfig,
     build_tailored_selection,
     group_selected_facts_by_role,
     TailoredSelection,
-    build_tailored_resume,
+    build_tailored_resume,    
+    tailor_resume_from_profile
 )
 from draftordeal.domain.models import (
     ExperienceFact,
@@ -26,6 +28,8 @@ from draftordeal.domain.models import (
     Certification,
     
 )
+
+from draftordeal.infrastructure.excel_loader import MasterProfile
 
 
 def test_build_tailored_selection_applies_limits_and_rejects_negative_config() -> None:
@@ -258,3 +262,80 @@ def test_build_tailored_resume_selects_and_orders_education_and_certifications()
 
     assert [e.education_id for e in resume.selected_education] == ["edu_2"]
     assert [c.cert_id for c in resume.selected_certifications] == ["cert_2"]
+
+
+def test_tailor_resume_from_profile_runs_end_to_end_pipeline() -> None:
+    identity = Identity(full_name="John Ronald Santos", email="ron@dreamplanfix.com")
+    role = ExperienceRole(
+        id="exp_01",
+        company="Foundever",
+        job_title="Customer Service Representative",
+        start_date="2025-11",
+        end_date="Present",
+    )
+    fact_matched = ExperienceFact(
+        fact_id="f_01",
+        experience_id="exp_01",
+        action="Automated workflow checks using Python scripts",
+        priority_weight=5,
+    )
+    fact_fallback = ExperienceFact(
+        fact_id="f_02",
+        experience_id="exp_01",
+        action="Maintained chat quality standards",
+        priority_weight=4,
+    )
+    skill = Skill(skill_id="s_01", skill_name="Python", priority_weight=5)
+    project = Project(
+        project_id="p_01",
+        project_name="DraftorDeal",
+        tech_stack=("Python",),
+        summary="Resume tailoring tool.",
+        priority_weight=5,
+    )
+    education = Education(
+        education_id="edu_01",
+        degree_or_program="BS in Computer Engineering",
+        institution="Colegio de Montalban",
+        start_date="2019-09",
+        end_date="2024-06",
+        priority_weight=5,
+    )
+    cert = Certification(
+        cert_id="cert_01",
+        credential_title="Programming (Java) NC III",
+        issuing_organization="TESDA",
+        issue_date="2026-11",
+        priority_weight=5,
+    )
+
+    profile = MasterProfile(
+        identity=identity,
+        experience_roles=[role],
+        experience_facts=[fact_matched, fact_fallback],
+        skills=[skill],
+        projects=[project],
+        education=[education],
+        certifications=[cert],
+    )
+    target = JobTarget(
+        job_title="Python Automation Engineer",
+        job_description="Looking for Python scripting and automation skills.",
+    )
+
+    resume = tailor_resume_from_profile(
+        profile=profile,
+        job_target=target,
+        synonym_map={},
+        config=SelectionConfig(max_skills=1, max_projects=1, max_experience_facts=1),
+        reference_year=2026,
+    )
+
+    assert resume.identity == identity
+    assert [s.skill.skill_id for s in resume.selected_skills] == ["s_01"]
+    assert [p.project.project_id for p in resume.selected_projects] == ["p_01"]
+    assert len(resume.experience_groups) == 1
+    assert [f.fact.fact_id for f in resume.experience_groups[0].facts] == ["f_01"]
+    assert [e.education_id for e in resume.selected_education] == ["edu_01"]
+    assert [c.cert_id for c in resume.selected_certifications] == ["cert_01"]
+

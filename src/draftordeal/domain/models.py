@@ -434,3 +434,5 @@ class Project:
             return False
         
         return any(existing.lower() == target for existing in self.tags)
+    
+

@@ -129,6 +129,7 @@ def test_score_experience_facts_matches_fields_and_sorts() -> None:
         "reporting",
     )
 
+
 def test_match_profile_aggregates_all_scored_sections() -> None:
     syn_map = {"py": "python"}
     profile = MasterProfile(

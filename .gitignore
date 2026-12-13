@@ -1,0 +1,12 @@
+# Python bytecode & cache
+__pycache__/
+*.py[cod]
+
+# Virtual Environment
+venv/
+
+# Pytest cache
+.pytest_cache/
+
+# VS Code settings (opsyonal, kung ayaw mong i-share ang local settings)
+.vscode/
