@@ -2,9 +2,89 @@ from __future__ import annotations
 
 import html
 from pathlib import Path
+from fpdf import FPDF
 
 from draftordeal.application.tailor import TailoredResume
 
+def _pdf_safe_text(text: str) -> str:
+    replacements = {
+        "\u2014": "-",
+        "\u2013": "-",
+        "\u2022": "|",
+        "\u00b7": "|",
+        "\u2019": "'",
+        "\u2018": "'",
+        "\u201c": '"',
+        "\u201d": '"',
+    }
+
+    cleaned = text
+    for src_char, dst_char in replacements.items():
+        cleaned = cleaned.replace(src_char, dst_char)
+        return cleaned.encode("latin-1", errors="replace").decode("latin-1")
+
+def render_resume_pdf(resume: TailoredResume) -> bytes:
+    pdf = FPDF(oritentation="P", unit="mm", format="A4")
+    pdf.set_auto_page_break(auto=True, margin=15)
+    pdf.add_page()
+    pdf.set_margins(left=15, top=15, right=15)
+    
+    def section_heading(title: str) -> None:
+        pdf.ln(3)
+        pdf.set_font("Helvetica", "B", 11)
+        pdf.set_text_color(30, 58, 138)
+        pdf.cell(0, 6, _pdf_safe_text(title.upper()), ln=True)
+        pdf.set_draw_color(203, 213, 225)
+        y = pdf.get_y()
+        pdf.line(15, y, 195, y)
+        pdf.ln(2)
+        pdf.set_text_color(31, 41, 55)
+        
+    if resume.identity is not None:
+        identity = resume.identity
+        pdf.set_font("Helvetica", "B", 16)
+        pdf.set_text_color(30, 58, 138)
+        pdf.cell(0, 8, _pdf_safe_text(identity.full_name.upper()), ln=True, align="C")
+        
+        contact_parts: list[str] = []
+        location = identity.formatted_location()
+        if location:
+            contact_parts.append(location)
+        if identity.email:
+            contact_parts.append(identity.email)
+        if identity.phone:
+            contact_parts.append(identity.phone)
+        if contact_parts:
+            pdf.set_font("Helvetica", "", 9.5)
+            pdf.set_text_color(75, 89, 99)
+            pdf.cell(0, 5, _pdf_safe_text(" | ".join(contact_parts)), ln=True, align="C")
+            
+        link_parts: list[str] = []
+        if identity.portfolio_url:
+            link_parts.append(identity.portfolio_url)
+        if identity.github_url:
+            link_parts.append(identity.github_url)
+        if identity.linkedin_url:
+            link_parts.append(identity.linkedin_url)
+        if link_parts:
+            pdf.set_font("Helvetica", "", 9)
+            pdf.set_text_color(75, 85, 99)
+            pdf.cell(0, 5, _pdf_safe_text(" | ".join(link_parts)), ln=True, align="C")
+        
+        pdf.ln(2)
+        pdf.set_draw_color(30, 58, 138)
+        y = pdf.get_y()
+        pdf.line(15, y, 195, y)
+        pdf.ln(2)
+        
+    if resume.selected_skills:
+        section_heading("Skills")
+        pdf.set_font("Helvetica", "", 10)
+        skill_names = ", ".join(s.skill.skill_name for s in resume.selected_skills)
+        pdf.multi_cell(0, 5, _pdf_safe_text(skill_names))
+        
+    # if resume.experience_groups:
+        
 
 def render_resume_markdown(resume: TailoredResume) -> str:
     lines: list[str] = []
