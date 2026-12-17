@@ -57,12 +57,25 @@ class TailoredExperienceGroup:
 def build_tailored_selection(
     identity: Identity | None,
     match_result: MatchResult,
-    config: SelectionConfig = SelectionConfig()
+    config: SelectionConfig = SelectionConfig(),
+    all_skills: list | None = None,
 ) -> TailoredSelection:
+    selected_skills = list(match_result.scored_skills[: config.max_skills])
+    if len(selected_skills) < config.max_skills and all_skills:
+        seen_names = {s.skill.skill_name.strip().lower() for s in selected_skills}
+        remaining = [
+            sk for sk in all_skills
+            if sk.skill_name.strip().lower() not in seen_names
+        ]
+        remaining.sort(key=lambda sk: (-sk.priority_weight, sk.skill_name.lower()))
+        needed = config.max_skills - len(selected_skills)
+        for sk in remaining[:needed]:
+            selected_skills.append(ScoredSkill(skill=sk, score=sk.priority_weight, matched_terms=()))
+
     return TailoredSelection(
         identity=identity,
         job_target=match_result.job_target,
-        selected_skills=match_result.scored_skills[: config.max_skills],
+        selected_skills=selected_skills,
         selected_projects=match_result.scored_projects[: config.max_projects],
         selected_experience_facts=match_result.scored_experience_facts[
             : config.max_experience_facts
@@ -136,17 +149,21 @@ def group_selected_facts_by_role(
     
     grouped: list[TailoredExperienceGroup] = []
     
-    for role in experience_roles:    
+    for role in experience_roles:
+        is_recent = _is_recent_role(
+            role,
+            cutoff_years=config.recent_role_cutoff_years,
+            reference_year=active_year,
+        )
+        if not is_recent and not include_empty_roles:
+            continue
+
         matched_facts = facts_by_role.get(role.id, [])
         if matched_facts:
             grouped.append(TailoredExperienceGroup(role=role, facts=matched_facts))
             continue
-        
-        if _is_recent_role(
-            role,
-            cutoff_years=config.recent_role_cutoff_years,
-            reference_year=active_year,
-        ):
+
+        if is_recent:
             fallback_facts = (
                 _build_fallback_facts_for_role(
                     role.id,
@@ -159,7 +176,7 @@ def group_selected_facts_by_role(
             if fallback_facts or include_empty_roles:
                 grouped.append(TailoredExperienceGroup(role=role, facts=fallback_facts))
                 continue
-        
+
         if include_empty_roles:
             grouped.append(TailoredExperienceGroup(role=role, facts=[]))
             
@@ -201,8 +218,9 @@ class TailoredResume:
     experience_groups: list[TailoredExperienceGroup]
     selected_projects: list[ScoredProject]
     selected_skills: list[ScoredSkill]
-    selected_education: list[Education] = field(default_factory=list),
+    selected_education: list[Education] = field(default_factory=list)
     selected_certifications: list[Certification] = field(default_factory=list)
+    summary: str | None = None
     
     
 def build_tailored_resume(
@@ -212,6 +230,7 @@ def build_tailored_resume(
     all_facts: list[ExperienceFact] | None = None,
     education: list[Education] | None = None,
     certifications: list[Certification] | None = None,
+    summary: str | None = None,
     config: SelectionConfig = SelectionConfig(),
     reference_year: int | None = None,
     include_empty_roles: bool = False
@@ -231,7 +250,8 @@ def build_tailored_resume(
         selected_projects=selection.selected_projects,
         selected_skills=selection.selected_skills,
         selected_education=select_education(education or [], config.max_education),
-        selected_certifications=select_certifications(certifications or [], config.max_certifications)
+        selected_certifications=select_certifications(certifications or [], config.max_certifications),
+        summary=summary,
     )
     
 
@@ -240,6 +260,7 @@ def tailor_resume_from_profile(
     job_target: JobTarget,
     *,
     synonym_map: dict[str, str] | None = None,
+    summary: str | None = None,
     config: SelectionConfig = SelectionConfig(),
     reference_year: int | None = None,
     include_empty_roles: bool = False,
@@ -253,6 +274,7 @@ def tailor_resume_from_profile(
         identity=profile.identity,
         match_result=match_result,
         config=config,
+        all_skills=profile.skills,
     )
     return build_tailored_resume(
         selection=selection,
@@ -260,6 +282,7 @@ def tailor_resume_from_profile(
         all_facts=profile.experience_facts,
         education=profile.education,
         certifications=profile.certifications,
+        summary=summary,
         config=config,
         reference_year=reference_year,
         include_empty_roles=include_empty_roles,

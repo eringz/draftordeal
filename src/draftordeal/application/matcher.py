@@ -15,6 +15,41 @@ from draftordeal.infrastructure.synonym_loader import resolve_synonym
 
 _TOKEN_PATTERN = re.compile(r"[a-z0-9+#.]+")
 
+_STOPWORDS = {
+    "a",
+    "an",
+    "the",
+    "and",
+    "or",
+    "of",
+    "on",
+    "in",
+    "at",
+    "to",
+    "for",
+    "with",
+    "by",
+    "from",
+    "as",
+    "is",
+    "are",
+    "was",
+    "were",
+    "be",
+    "been",
+    "being",
+    "have",
+    "has",
+    "had",
+    "do",
+    "does",
+    "did",
+    "using",
+    "use",
+    "used",
+    "etc",
+}
+
 
 def extract_normalized_keywords(
     text: str,
@@ -33,7 +68,7 @@ def extract_normalized_keywords(
             continue
 
         resolved = resolve_synonym(cleaned, active_map)
-        if resolved and resolved not in seen:
+        if resolved and resolved not in _STOPWORDS and resolved not in seen:
             seen.add(resolved)
             keywords.append(resolved)
 
@@ -63,6 +98,107 @@ class ScoredSkill:
     matched_terms: tuple[str, ...]
 
 
+_PROGRAMMER_ROLE_KEYWORDS = {
+    "programmer",
+    "developer",
+    "software",
+    "coding",
+    "code",
+    "debug",
+    "debugging",
+    "application",
+    "app",
+    "web",
+    "backend",
+    "frontend",
+    "fullstack",
+    "full-stack",
+    "api",
+    "database",
+    "sql",
+    "programming",
+}
+
+_DEV_SKILL_HINTS = {
+    "programming",
+    "developer",
+    "development",
+    "software",
+    "web",
+    "code",
+    "python",
+    "java",
+    "javascript",
+    "typescript",
+    "html",
+    "css",
+    "sql",
+    "database",
+    "git",
+    "api",
+    "react",
+    "node",
+    "kotlin",
+    "c#",
+    "dotnet",
+    "automation",
+}
+
+_ANALYTICS_ROLE_KEYWORDS = {
+    "analyst",
+    "analytics",
+    "analysis",
+    "data",
+    "bi",
+    "business",
+    "intelligence",
+    "reporting",
+    "report",
+    "reports",
+    "dashboard",
+    "dashboards",
+    "metrics",
+    "kpi",
+    "excel",
+    "spreadsheet",
+    "spreadsheets",
+    "tableau",
+    "powerbi",
+    "qlik",
+    "statistics",
+    "modelling",
+    "modeling",
+    "storytelling",
+}
+
+_ANALYTICS_SKILL_HINTS = {
+    "analyst",
+    "analytics",
+    "analysis",
+    "data",
+    "bi",
+    "business",
+    "intelligence",
+    "reporting",
+    "report",
+    "reports",
+    "dashboard",
+    "dashboards",
+    "metrics",
+    "kpi",
+    "excel",
+    "spreadsheet",
+    "spreadsheets",
+    "tableau",
+    "powerbi",
+    "qlik",
+    "sql",
+    "database",
+    "automation",
+    "python",
+}
+
+
 def score_skills(
     skills: list[Skill],
     job_target: JobTarget,
@@ -79,9 +215,13 @@ def score_skills(
     if not job_keywords:
         return []
 
+    is_programmer_target = bool(job_keywords & _PROGRAMMER_ROLE_KEYWORDS)
+    is_analytics_target = bool(job_keywords & _ANALYTICS_ROLE_KEYWORDS)
+
     scored: list[ScoredSkill] = []
     for skill in skills:
         candidate_terms = set(extract_normalized_keywords(skill.skill_name, synonym_map=active_map))
+        cat_terms = set(extract_normalized_keywords(skill.category or "", synonym_map=active_map))
 
         for tag in skill.tags:
             resolved_tag = resolve_synonym(tag, active_map)
@@ -89,10 +229,19 @@ def score_skills(
                 candidate_terms.add(resolved_tag)
 
         matched = tuple(sorted(candidate_terms & job_keywords))
-        if not matched:
+        has_dev_affinity = bool((candidate_terms | cat_terms) & _DEV_SKILL_HINTS)
+        has_analytics_affinity = bool((candidate_terms | cat_terms) & _ANALYTICS_SKILL_HINTS)
+
+        if (
+            not matched
+            and not (is_programmer_target and has_dev_affinity)
+            and not (is_analytics_target and has_analytics_affinity)
+        ):
             continue
 
-        total_score = (len(matched) * 10) + skill.priority_weight
+        dev_boost = 15 if (is_programmer_target and has_dev_affinity) else 0
+        analytics_boost = 15 if (is_analytics_target and has_analytics_affinity) else 0
+        total_score = (len(matched) * 10) + dev_boost + analytics_boost + skill.priority_weight
         scored.append(
             ScoredSkill(
                 skill=skill,
@@ -184,6 +333,37 @@ def score_experience_facts(
     if not job_keywords:
         return []
 
+    is_analytics_target = bool(job_keywords & _ANALYTICS_ROLE_KEYWORDS)
+    analytics_fact_hints = {
+        "data",
+        "dataset",
+        "datasets",
+        "report",
+        "reports",
+        "reporting",
+        "dashboard",
+        "dashboards",
+        "analytics",
+        "analysis",
+        "metric",
+        "metrics",
+        "kpi",
+        "excel",
+        "spreadsheet",
+        "spreadsheets",
+        "sql",
+        "database",
+        "query",
+        "queries",
+        "clean",
+        "cleaning",
+        "validate",
+        "validation",
+        "reconcile",
+        "forecast",
+        "modeling",
+        "modelling",
+    }
     scored: list[ScoredExperienceFact] = []
 
     for fact in facts:
@@ -204,7 +384,9 @@ def score_experience_facts(
         if not matched:
             continue
 
-        total_score = (len(matched) * 10) + fact.priority_weight
+        has_analytics_affinity = bool(candidate_terms & analytics_fact_hints)
+        analytics_boost = 15 if (is_analytics_target and has_analytics_affinity) else 0
+        total_score = (len(matched) * 10) + analytics_boost + fact.priority_weight
         scored.append(
             ScoredExperienceFact(
                 fact=fact,

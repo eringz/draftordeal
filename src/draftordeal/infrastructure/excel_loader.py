@@ -221,7 +221,26 @@ def map_identity(rows: list[dict[str, Any]]) -> Identity | None:
     if not rows:
         return None
 
-    row = rows[0]
+    is_kv = any(
+        isinstance(r, dict) and ("key" in r or "KEY" in r) and ("value" in r or "VALUE" in r)
+        for r in rows
+    )
+
+    if is_kv:
+        kv: dict[str, Any] = {}
+        for r in rows:
+            raw_key = r.get("key") if "key" in r else r.get("KEY")
+            raw_val = r.get("value") if "value" in r else r.get("VALUE")
+            if raw_key is not None:
+                norm_key = str(raw_key).strip().lower()
+                if norm_key:
+                    kv[norm_key] = raw_val
+        row = kv
+    else:
+        row = rows[0]
+
+    portfolio_val = row.get("portfolio_url") if row.get("portfolio_url") not in (None, "") else row.get("portfolio")
+
     return Identity(
         full_name=_cell_to_text(row.get("full_name")),
         email=_cell_to_text(row.get("email")),
@@ -230,9 +249,9 @@ def map_identity(rows: list[dict[str, Any]]) -> Identity | None:
         region=_cell_to_text(row.get("region")),
         country=_cell_to_text(row.get("country")),
         work_setup_preferences=_split_csv_cell(row.get("work_setup_preferences")),
-        portfolio_url=_cell_to_text(row.get("portfolio_url")),
-        github_url=_cell_to_text(row.get("github_url")),
-        linkedin_url=_cell_to_text(row.get("linkedin_url")),
+        portfolio_url=_cell_to_text(portfolio_val),
+        github_url=_cell_to_text(row.get("github_url") if row.get("github_url") not in (None, "") else row.get("github")),
+        linkedin_url=_cell_to_text(row.get("linkedin_url") if row.get("linkedin_url") not in (None, "") else row.get("linkedin")),
     )
 
 @dataclass(frozen=True)

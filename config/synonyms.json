@@ -1,0 +1,16 @@
+{
+  "sql": ["tsql", "t-sql", "mysql", "postgresql", "postgres", "mssql", "ms-sql", "sqlite", "rdbms", "sqlserver"],
+  "database": ["databases", "db", "dba", "schema", "schemas", "queries", "query"],
+  "excel": ["spreadsheet", "spreadsheets", "xlsx", "workbook", "pivot", "pivottable", "pivottables", "xlookup", "vlookup", "powerpivot"],
+  "bi": ["powerbi", "tableau", "qlik", "qliksense", "looker", "metabase", "ssrs"],
+  "analytics": ["analyst", "analytical", "analysis", "analyze", "analysing", "insights"],
+  "reporting": ["report", "reports", "dashboard", "dashboards", "kpi", "kpis", "metrics", "scorecard"],
+  "data": ["dataset", "datasets", "etl", "cleaning", "cleansing", "validation", "wrangling", "modeling", "modelling"],
+  "automation": ["automate", "automated", "automating", "script", "scripts", "scripting", "workflow", "workflows"],
+  "python": ["pandas", "openpyxl", "playwright", "selenium", "fastapi", "streamlit"],
+  "java": ["springboot", "maven", "jdbc", "netbeans", "intellij"],
+  "javascript": ["js", "typescript", "ts", "node", "nodejs", "react", "nextjs", "vite"],
+  "networking": ["network", "networks", "mikrotik", "ppp", "router", "routers", "vpc", "dns", "tcp", "ip"],
+  "support": ["troubleshooting", "troubleshoot", "helpdesk", "servicedesk", "ticketing", "tickets", "csr"],
+  "inventory": ["stock", "stocks", "parts", "backorder", "backorders", "fulfillment", "reconcile", "reconciliation"]
+}
