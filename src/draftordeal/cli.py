@@ -149,7 +149,12 @@ def run_cli(argv: list[str] | None = None) -> int:
 
     sheets = load_workbook_sheets(args.profile)
     profile = build_master_profile(sheets)
-    synonym_map = load_synonym_map(args.synonyms) if args.synonyms is not None else {}
+    if args.synonyms is not None:
+        synonym_map = load_synonym_map(args.synonyms)
+    elif Path("config/synonyms.json").exists():
+        synonym_map = load_synonym_map("config/synonyms.json")
+    else:
+        synonym_map = {}
 
     sel_config = SelectionConfig(
         max_skills=args.max_skills,
