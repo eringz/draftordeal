@@ -7,6 +7,7 @@ import re
 import subprocess
 import sys
 
+from draftordeal.application.cover_letter import generate_cover_letter_text
 from draftordeal.application.matcher import JobTarget
 from draftordeal.application.renderer import (
     render_resume_pdf,
@@ -37,6 +38,13 @@ def _resolve_output_path(args: argparse.Namespace, applicant_name: str | None) -
     return Path("output") / f"{slug}.pdf"
 
 
+def _resolve_cover_letter_path(args: argparse.Namespace, applicant_name: str | None) -> Path:
+    if args.cover_letter_output is not None:
+        return Path(args.cover_letter_output)
+    slug = _slugify_name(applicant_name or "")
+    return Path("output") / f"{slug}-cover-letter.txt"
+
+
 def _open_file(path: Path) -> None:
     try:
         if sys.platform.startswith("win"):
@@ -52,7 +60,7 @@ def _open_file(path: Path) -> None:
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="draftordeal",
-        description="Generate a tailored PDF resume from a master Excel profile and job target",
+        description="Generate a tailored PDF resume and cover letter from a master Excel profile and job target",
     )
     parser.add_argument(
         "--profile",
@@ -110,9 +118,20 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Output PDF file path (default: output/<applicant-name>.pdf)",
     )
     parser.add_argument(
+        "--cover-letter-output",
+        default=None,
+        type=Path,
+        help="Output cover letter file path (default: output/<applicant-name>-cover-letter.txt)",
+    )
+    parser.add_argument(
+        "--no-cover-letter",
+        action="store_true",
+        help="Skip generating the cover letter file",
+    )
+    parser.add_argument(
         "--no-open",
         action="store_true",
-        help="Do not automatically open the generated PDF file",
+        help="Do not automatically open generated files",
     )
     parser.add_argument(
         "--reference-year",
@@ -123,14 +142,14 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--recent-years",
         type=int,
-        default=5,
-        help="Include roles within the last N years from reference year (default: 5).",
+        default=9,
+        help="Include roles within the last N years from reference year (default: 9).",
     )
     parser.add_argument(
         "--max-skills",
         type=int,
-        default=12,
-        help="Maximum number of skills in the resume (default: 12).",
+        default=18,
+        help="Maximum number of skills in the resume (default: 18).",
     )
     parser.add_argument(
         "--include-empty-roles",
@@ -211,8 +230,18 @@ def run_cli(argv: list[str] | None = None) -> int:
     out_path = write_resume_output(pdf_bytes, target_output)
     print(f"Wrote: {out_path}")
 
+    cl_path: Path | None = None
+    if not args.no_cover_letter:
+        cl_text = generate_cover_letter_text(profile, job_target, tailored_resume)
+        cl_path = _resolve_cover_letter_path(args, applicant_name)
+        cl_path.parent.mkdir(parents=True, exist_ok=True)
+        cl_path.write_text(cl_text, encoding="utf-8")
+        print(f"Wrote: {cl_path}")
+
     if not args.no_open:
         _open_file(out_path)
+        if cl_path is not None:
+            _open_file(cl_path)
 
     return 0
 

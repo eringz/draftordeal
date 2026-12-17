@@ -10,3 +10,4 @@ venv/
 
 # VS Code settings (opsyonal, kung ayaw mong i-share ang local settings)
 .vscode/
+output/

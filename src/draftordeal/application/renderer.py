@@ -610,9 +610,10 @@ def render_resume_pdf(resume: TailoredResume) -> bytes:
             pdf.ln(1.2)
 
     if resume.selected_projects:
+        ensure_space(34.0)
         section_heading("Projects")
         for scored_project in resume.selected_projects:
-            ensure_space(14.0)
+            ensure_space(24.0)
             _draw_project_entry(
                 pdf,
                 project=scored_project.project,
