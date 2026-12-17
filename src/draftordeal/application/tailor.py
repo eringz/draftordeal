@@ -59,6 +59,7 @@ def build_tailored_selection(
     match_result: MatchResult,
     config: SelectionConfig = SelectionConfig(),
     all_skills: list | None = None,
+    all_projects: list | None = None,
 ) -> TailoredSelection:
     selected_skills = list(match_result.scored_skills[: config.max_skills])
     if len(selected_skills) < config.max_skills and all_skills:
@@ -72,11 +73,39 @@ def build_tailored_selection(
         for sk in remaining[:needed]:
             selected_skills.append(ScoredSkill(skill=sk, score=sk.priority_weight, matched_terms=()))
 
+    selected_projects = list(match_result.scored_projects[: config.max_projects])
+    if len(selected_projects) < config.max_projects and all_projects:
+        seen_proj_ids = {id(p.project) for p in selected_projects}
+        seen_proj_names = {
+            (p.project.project_name or "").strip().lower() for p in selected_projects
+        }
+        remaining_projects = [
+            proj
+            for proj in all_projects
+            if id(proj) not in seen_proj_ids
+            and (proj.project_name or "").strip().lower() not in seen_proj_names
+        ]
+        remaining_projects.sort(
+            key=lambda proj: (
+                -getattr(proj, "priority_weight", 0),
+                (proj.project_name or "").lower(),
+            )
+        )
+        needed_projects = config.max_projects - len(selected_projects)
+        for proj in remaining_projects[:needed_projects]:
+            selected_projects.append(
+                ScoredProject(
+                    project=proj,
+                    score=getattr(proj, "priority_weight", 0),
+                    matched_terms=(),
+                )
+            )
+
     return TailoredSelection(
         identity=identity,
         job_target=match_result.job_target,
         selected_skills=selected_skills,
-        selected_projects=match_result.scored_projects[: config.max_projects],
+        selected_projects=selected_projects,
         selected_experience_facts=match_result.scored_experience_facts[
             : config.max_experience_facts
         ],
@@ -275,6 +304,7 @@ def tailor_resume_from_profile(
         match_result=match_result,
         config=config,
         all_skills=profile.skills,
+        all_projects=profile.projects,
     )
     return build_tailored_resume(
         selection=selection,

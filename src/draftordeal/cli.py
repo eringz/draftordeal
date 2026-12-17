@@ -1,7 +1,11 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 import argparse
+import os
 from pathlib import Path
+import re
+import subprocess
+import sys
 
 from draftordeal.application.matcher import JobTarget
 from draftordeal.application.renderer import (
@@ -19,6 +23,30 @@ DEFAULT_SUMMARY = (
     "web and mobile applications and supporting technical operations. Focused on turning raw "
     "information into clear, reliable outputs and practical technical solutions."
 )
+
+
+def _slugify_name(name: str) -> str:
+    cleaned = re.sub(r"[^a-zA-Z0-9]+", "-", name.strip().lower()).strip("-")
+    return cleaned or "resume"
+
+
+def _resolve_output_path(args: argparse.Namespace, applicant_name: str | None) -> Path:
+    if args.output is not None:
+        return Path(args.output)
+    slug = _slugify_name(applicant_name or "")
+    return Path("output") / f"{slug}.pdf"
+
+
+def _open_file(path: Path) -> None:
+    try:
+        if sys.platform.startswith("win"):
+            os.startfile(os.fspath(path))
+        elif sys.platform == "darwin":
+            subprocess.Popen(["open", os.fspath(path)])
+        else:
+            subprocess.Popen(["xdg-open", os.fspath(path)])
+    except Exception as exc:
+        print(f"Warning: Could not auto-open {path}: {exc}")
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -77,9 +105,14 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--output",
-        default=Path("output/john-ronald-santos.pdf"),
+        default=None,
         type=Path,
-        help="Output PDF file path (default: output/john-ronald-santos.pdf)",
+        help="Output PDF file path (default: output/<applicant-name>.pdf)",
+    )
+    parser.add_argument(
+        "--no-open",
+        action="store_true",
+        help="Do not automatically open the generated PDF file",
     )
     parser.add_argument(
         "--reference-year",
@@ -171,9 +204,16 @@ def run_cli(argv: list[str] | None = None) -> int:
         include_empty_roles=args.include_empty_roles,
     )
 
+    applicant_name = getattr(profile.identity, "full_name", None) if profile.identity else None
+    target_output = _resolve_output_path(args, applicant_name)
+
     pdf_bytes = render_resume_pdf(tailored_resume)
-    out_path = write_resume_output(pdf_bytes, args.output)
+    out_path = write_resume_output(pdf_bytes, target_output)
     print(f"Wrote: {out_path}")
+
+    if not args.no_open:
+        _open_file(out_path)
+
     return 0
 
 
