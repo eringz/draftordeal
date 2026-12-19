@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 from pathlib import Path
 import re
@@ -38,9 +38,9 @@ class GeneratePayload(BaseModel):
     company: str = ""
     jd_text: str = ""
     summary: str = ""
-    recent_years: int = Field(default=15, ge=1, le=50)
-    max_skills: int = Field(default=25, ge=1, le=100)
-    include_empty_roles: bool = True
+    recent_years: int | None = Field(default=None, ge=1, le=50)
+    max_skills: int | None = Field(default=None, ge=1, le=100)
+    include_empty_roles: bool = False
     save_jd_to_scratch: bool = True
 
 
@@ -61,9 +61,9 @@ def defaults() -> dict[str, object]:
         "profile_exists": DEFAULT_PROFILE_PATH.exists(),
         "jd_path": str(DEFAULT_JD_PATH),
         "jd_text": load_scratch_jd(),
-        "recent_years": 15,
-        "max_skills": 25,
-        "include_empty_roles": True,
+        "recent_years": None,
+        "max_skills": None,
+        "include_empty_roles": False,
     }
 
 

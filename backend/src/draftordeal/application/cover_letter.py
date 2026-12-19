@@ -28,7 +28,8 @@ def generate_cover_letter_text(
 
     job_title = (job_target.job_title or "the target role").strip()
     company = (job_target.company or "").strip()
-    greeting_target = f"the hiring team at {company}" if company else "the hiring manager"
+    company_clean = company.rstrip(".")
+    greeting_target = f"the hiring team at {company_clean}" if company_clean else "the hiring manager"
     date_str = date.today().strftime("%B %d, %Y")
 
     top_skills = [
@@ -114,7 +115,7 @@ def generate_cover_letter_text(
         f"Dear {greeting_target},",
         (
             f"I am excited to apply for the {job_title} role"
-            f"{f' at {company}' if company else ''}. "
+            f"{f' at {company_clean}' if company_clean else ''}. "
             f"As a Computer Engineering graduate with practical strengths in {skills_phrase}, "
             "I enjoy turning repetitive tasks and raw operational data into clear, dependable workflows."
         ),
@@ -124,7 +125,7 @@ def generate_cover_letter_text(
             "I aim for accuracy, clear documentation, and steady follow-through."
         ),
         (
-            f"I would appreciate the chance to contribute to {company if company else 'your team'} "
+            f"I would appreciate the chance to contribute to {company_clean if company_clean else 'your team'} "
             f"as a {job_title} and share how my skills can support your day-to-day goals. "
             "Thank you for your time and consideration."
         ),

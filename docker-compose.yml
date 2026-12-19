@@ -14,3 +14,14 @@
       - ./data:/app/data
       - ./output:/app/output
     restart: unless-stopped
+
+  web:
+    container_name: draftordeal-web
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - "5173:80"
+    depends_on:
+      - api
+    restart: unless-stopped

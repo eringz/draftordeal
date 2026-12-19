@@ -184,10 +184,10 @@ def group_selected_facts_by_role(
             cutoff_years=config.recent_role_cutoff_years,
             reference_year=active_year,
         )
+        matched_facts = facts_by_role.get(role.id, [])
         if not is_recent and not include_empty_roles:
             continue
 
-        matched_facts = facts_by_role.get(role.id, [])
         if matched_facts:
             grouped.append(TailoredExperienceGroup(role=role, facts=matched_facts))
             continue
@@ -209,9 +209,20 @@ def group_selected_facts_by_role(
         if include_empty_roles:
             grouped.append(TailoredExperienceGroup(role=role, facts=[]))
             
+    if not grouped and experience_roles:
+        latest_role = experience_roles[0]
+        fallback_facts = (
+            _build_fallback_facts_for_role(
+                latest_role.id,
+                all_facts,
+                config.fallback_bullets_per_recent_role,
+            )
+            if all_facts
+            else []
+        )
+        grouped.append(TailoredExperienceGroup(role=latest_role, facts=fallback_facts))
+
     return grouped
-
-
 def select_education(
     education_items: list[Education],
     limit: int,

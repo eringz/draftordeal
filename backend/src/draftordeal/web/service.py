@@ -33,10 +33,10 @@ class GenerateRequestData:
     summary: str = ""
     profile_path: Path = DEFAULT_PROFILE_PATH
     synonyms_path: Path = DEFAULT_SYNONYMS_PATH
-    recent_years: int = 15
-    max_skills: int = 25
-    include_empty_roles: bool = True
-    save_jd_to_scratch: bool = True
+    recent_years: int | None = None
+    max_skills: int | None = None
+    include_empty_roles: bool = False
+    save_jd_to_scratch: bool = False
 
 
 def load_scratch_jd() -> str:
@@ -48,6 +48,22 @@ def load_scratch_jd() -> str:
 def _safe_pdf_filename(slug: str, suffix: str = "") -> str:
     clean_slug = re.sub(r"[^a-z0-9-]+", "-", slug.lower()).strip("-") or "resume"
     return f"{clean_slug}{suffix}.pdf"
+
+
+def _infer_tuning(job_title: str, jd_text: str) -> tuple[int, int]:
+    text = f"{job_title} {jd_text}".lower()
+    if any(k in text for k in ("principal", "staff", "architect", "director", "head of", "lead", "senior", "sr.")):
+        recent_years = 15
+    elif any(k in text for k in ("mid", "intermediate", "analyst", "engineer", "developer")):
+        recent_years = 6
+    else:
+        recent_years = 6
+
+    if any(k in text for k in ("full stack", "fullstack", "platform", "data analyst", "devops", "cloud")):
+        max_skills = 20
+    else:
+        max_skills = 14
+    return recent_years, max_skills
 
 
 def generate_application_pdfs(req: GenerateRequestData) -> dict[str, str]:
@@ -77,17 +93,19 @@ def generate_application_pdfs(req: GenerateRequestData) -> dict[str, str]:
     summary_text = (req.summary or "").strip() or DEFAULT_SUMMARY
     target = JobTarget(
         job_title=req.job_title.strip(),
+        job_description=jd_content,
         company=req.company.strip(),
-        jd_text=jd_content,
-        summary=summary_text,
     )
+    inferred_years, inferred_skills = _infer_tuning(req.job_title, jd_content)
+    effective_recent_years = req.recent_years if req.recent_years is not None else inferred_years
+    effective_max_skills = req.max_skills if req.max_skills is not None else inferred_skills
+    include_empty = bool(req.include_empty_roles)
     config = SelectionConfig(
-        recent_years=req.recent_years,
-        max_skills=req.max_skills,
-        include_empty_roles=req.include_empty_roles,
+        max_skills=effective_max_skills,
+        recent_role_cutoff_years=effective_recent_years,
     )
 
-    tailored = tailor_resume_from_profile(profile, target, synonyms=synonyms, config=config)
+    tailored = tailor_resume_from_profile(profile, target, synonym_map=synonyms, summary=summary_text, config=config, include_empty_roles=include_empty)
     resume_bytes = render_resume_pdf(tailored)
 
     applicant_name = getattr(profile.identity, "full_name", None) if profile.identity else None
@@ -98,7 +116,7 @@ def generate_application_pdfs(req: GenerateRequestData) -> dict[str, str]:
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     resume_path = write_resume_output(resume_bytes, OUTPUT_DIR / resume_filename)
 
-    cover_text = generate_cover_letter_text(tailored, target)
+    cover_text = generate_cover_letter_text(profile, target, tailored)
     cover_bytes = render_cover_letter_pdf(cover_text)
     cover_path = write_cover_letter_output(cover_bytes, OUTPUT_DIR / cover_filename)
 
