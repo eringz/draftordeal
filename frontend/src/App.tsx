@@ -206,7 +206,7 @@ export function App() {
           <div style={styles.brandBadge}>DD</div>
           <div>
             <div style={styles.brandName}>DraftOrDeal</div>
-            <div style={styles.brandSub}>Careerflow-inspired</div>
+            <div style={styles.brandSub}>Draft, Tailor to Deal</div>
           </div>
         </div>
 
@@ -254,7 +254,7 @@ export function App() {
               {activeTab === "profile" && "Profile & Workspace Status"}
             </h1>
             <p style={styles.pageSubtitle}>
-              Zero-hassle workflow: lagay lang ang role, company, at JD—auto-tuned na ang cutoff sa backend.
+              
             </p>
           </div>
           <div style={styles.progressPill}>
@@ -289,39 +289,30 @@ export function App() {
           <div style={styles.grid}>
             <form onSubmit={handleSubmit} style={styles.card}>
               <div style={styles.fieldGroup}>
-                <label style={styles.label} htmlFor="job-title">
-                  Job Title *
-                </label>
                 <input
                   id="job-title"
                   type="text"
                   value={jobTitle}
                   onChange={(e) => setJobTitle(e.target.value)}
-                  placeholder="e.g. Data Analyst"
+                  placeholder="Job Title"
                   style={styles.input}
                   required
                 />
               </div>
 
               <div style={styles.fieldGroup}>
-                <label style={styles.label} htmlFor="company">
-                  Company (optional)
-                </label>
                 <input
                   id="company"
                   type="text"
                   value={company}
                   onChange={(e) => setCompany(e.target.value)}
-                  placeholder="e.g. TOPBOND PHILIPPINES INC."
+                  placeholder="Company Name"
                   style={styles.input}
                 />
               </div>
 
               <div style={styles.fieldGroup}>
                 <div style={styles.jdHeader}>
-                  <label style={styles.label} htmlFor="jd-text">
-                    Job Description
-                  </label>
                   <div style={styles.btnRow}>
                     <button
                       type="button"
@@ -346,7 +337,7 @@ export function App() {
                   rows={10}
                   value={jdText}
                   onChange={(e) => setJdText(e.target.value)}
-                  placeholder="I-paste dito ang job description..."
+                  placeholder="Job Details...."
                   style={styles.textarea}
                 />
               </div>
@@ -426,7 +417,7 @@ export function App() {
               <h2 style={styles.cardTitle}>Generated Output</h2>
               {!result ? (
                 <p style={styles.muted}>
-                  Wala pang output sa session na ito. I-submit ang form sa kaliwa para makagawa ng PDFs.
+                  
                 </p>
               ) : (
                 <div style={styles.outputStack}>
