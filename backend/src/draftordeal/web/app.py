@@ -4,7 +4,8 @@ from pathlib import Path
 import re
 
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from draftordeal.web.service import (
@@ -16,10 +17,20 @@ from draftordeal.web.service import (
     load_scratch_jd,
 )
 
-STATIC_DIR = Path(__file__).resolve().parent / "static"
 SAFE_FILENAME_RE = re.compile(r"^[a-zA-Z0-9._-]+\.pdf$")
 
-app = FastAPI(title="DraftOrDeal Web", version="0.1.0")
+app = FastAPI(title="DraftOrDeal API", version="0.1.0")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://127.0.0.1:5173",
+        "http://localhost:5173",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 class GeneratePayload(BaseModel):
@@ -31,6 +42,11 @@ class GeneratePayload(BaseModel):
     max_skills: int = Field(default=25, ge=1, le=100)
     include_empty_roles: bool = True
     save_jd_to_scratch: bool = True
+
+
+@app.get("/")
+def root() -> dict[str, str]:
+    return {"service": "draftordeal-api", "status": "ok", "docs": "/docs"}
 
 
 @app.get("/api/health")
@@ -87,9 +103,3 @@ def download_pdf(kind: str, filename: str = Query(...)) -> FileResponse:
         media_type="application/pdf",
         filename=target.name,
     )
-
-
-@app.get("/", response_class=HTMLResponse)
-def index() -> HTMLResponse:
-    html_path = STATIC_DIR / "index.html"
-    return HTMLResponse(html_path.read_text(encoding="utf-8"))
