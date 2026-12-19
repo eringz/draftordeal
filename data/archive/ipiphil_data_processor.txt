@@ -1,0 +1,14 @@
+﻿Role: Data Processor
+Location: Mandaluyong City (Hybrid Setup)
+Contact Email: jjc@ipiphil.com
+
+Qualifications & Requirements:
+- Open for fresh graduates and early-career applicants
+- Bachelor's/College Degree in Computer Science, Information Technology, or a related field
+- Intermediate SQL (querying, filtering, joins, aggregations, data validation)
+- Proficient in MS Office Applications (especially Excel data cleaning, formatting, reporting, and spreadsheet workflows)
+
+Core Responsibilities (Inferred):
+- Process, validate, clean, and reconcile structured datasets for operational reporting
+- Execute SQL queries and spreadsheet workflows to maintain data accuracy and consistency
+- Coordinate with team members to deliver accurate, timely data outputs in a hybrid setup

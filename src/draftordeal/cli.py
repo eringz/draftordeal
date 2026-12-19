@@ -7,7 +7,11 @@ import re
 import subprocess
 import sys
 
-from draftordeal.application.cover_letter import generate_cover_letter_text
+from draftordeal.application.cover_letter import (
+    generate_cover_letter_text,
+    render_cover_letter_pdf,
+    write_cover_letter_output,
+)
 from draftordeal.application.matcher import JobTarget
 from draftordeal.application.renderer import (
     render_resume_pdf,
@@ -42,7 +46,7 @@ def _resolve_cover_letter_path(args: argparse.Namespace, applicant_name: str | N
     if args.cover_letter_output is not None:
         return Path(args.cover_letter_output)
     slug = _slugify_name(applicant_name or "")
-    return Path("output") / f"{slug}-cover-letter.txt"
+    return Path("output") / f"{slug}-cover-letter.pdf"
 
 
 def _open_file(path: Path) -> None:
@@ -121,7 +125,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "--cover-letter-output",
         default=None,
         type=Path,
-        help="Output cover letter file path (default: output/<applicant-name>-cover-letter.txt)",
+        help="Output cover letter PDF file path (default: output/<applicant-name>-cover-letter.pdf)",
     )
     parser.add_argument(
         "--no-cover-letter",
@@ -233,9 +237,14 @@ def run_cli(argv: list[str] | None = None) -> int:
     cl_path: Path | None = None
     if not args.no_cover_letter:
         cl_text = generate_cover_letter_text(profile, job_target, tailored_resume)
-        cl_path = _resolve_cover_letter_path(args, applicant_name)
-        cl_path.parent.mkdir(parents=True, exist_ok=True)
-        cl_path.write_text(cl_text, encoding="utf-8")
+        cl_target = _resolve_cover_letter_path(args, applicant_name)
+        if cl_target.suffix.lower() == ".txt":
+            cl_target.parent.mkdir(parents=True, exist_ok=True)
+            cl_target.write_text(cl_text, encoding="utf-8")
+            cl_path = cl_target
+        else:
+            cl_pdf_bytes = render_cover_letter_pdf(cl_text)
+            cl_path = write_cover_letter_output(cl_pdf_bytes, cl_target)
         print(f"Wrote: {cl_path}")
 
     if not args.no_open:

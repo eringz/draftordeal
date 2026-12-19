@@ -61,14 +61,40 @@ def generate_cover_letter_text(
         else "My background combines analytical reporting, structured data workflows, and practical technical support."
     )
 
+    top_items = tailored_resume.selected_projects[:2]
     top_projects = [
         (item.project.project_name or "").strip()
-        for item in tailored_resume.selected_projects[:2]
+        for item in top_items
         if (item.project.project_name or "").strip()
     ]
     if top_projects:
+        project_corpus = " ".join(
+            " ".join(
+                [
+                    (item.project.project_name or ""),
+                    (getattr(item.project, "role_or_type", "") or ""),
+                    " ".join(getattr(item.project, "tech_stack", None) or []),
+                    " ".join(getattr(item.project, "tags", None) or []),
+                    (getattr(item.project, "summary", "") or ""),
+                ]
+            )
+            for item in top_items
+        ).lower()
+        automation_terms = ("automation", "bot", "scraper", "crawl", "pipeline", "etl", "cli", "script", "cron")
+        app_terms = ("web", "mobile", "android", "ios", "app", "inventory", "platform", "gallery", "ui", "frontend")
+
+        has_automation = any(t in project_corpus for t in automation_terms)
+        has_app = any(t in project_corpus for t in app_terms)
+
+        if has_automation and not has_app:
+            project_noun = "software and automation tools"
+        elif has_app and not has_automation:
+            project_noun = "web and mobile applications"
+        else:
+            project_noun = "software applications"
+
         projects_line = (
-            f"I also build practical software and automation tools - including {' and '.join(top_projects)} - "
+            f"I also build practical {project_noun} - including {' and '.join(top_projects)} - "
             "with attention to clean structure, data reliability, and repeatable execution."
         )
     else:

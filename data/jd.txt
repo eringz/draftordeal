@@ -1,0 +1,52 @@
+﻿Job details
+PHP 25,000 - PHP 35,000 a month
+Permanent, Fresh graduate, Full-time
+Makati
+Full job description
+You will keep our operations teams equipped and running, and help our Resource Management (RM) team grow into reliable tech support. This is not a repair-desk role: the goal is to set things up well so that fewer problems need your hands-on help. We value motivation and the ability to learn quickly over years of experience.
+
+Responsibilities
+
+● Recommend PC specs and set it up for client project requirements
+
+● Forecast and plan hardware replacements and upgrades
+
+● Format and set up PCs with Windows, Ubuntu and other Linux distributions
+
+● Monitor and maintain our existing network, firewall (pfSense) and servers
+
+● Troubleshoot network and VPN issues, including client-specific requests
+
+● Train the RM team to handle day-to-day tech support, and document how
+
+● Plot monthly budgets and submit budget requests for the department
+
+Qualifications
+
+● Junior applicants are welcome
+
+● Hands-on experience setting up and troubleshooting PCs
+
+● Basic networking knowledge (IP addressing, DNS, DHCP, VPN)
+
+● Motivated, a fast learner and comfortable using AI tools to solve problems
+
+● Able to explain technical topics clearly and teach others
+
+● IT-related degree or equivalent practical experience
+
+Nice to have
+
+● Linux, pfSense, Proxmox or other virtualization
+
+● Microsoft 365, Android and iOS device setup, or basic web development
+
+Work setup
+
+● Onsite in Makati, with possible hybrid work in the future
+
+● Regular Philippine shift, with on-call support when issues arise
+
+Pay: Php25,000.00 - Php35,000.00 per month
+
+Work Location: In person
