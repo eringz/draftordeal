@@ -187,7 +187,7 @@ def group_selected_facts_by_role(
         matched_facts = facts_by_role.get(role.id, [])
         company_l = (role.company or "").lower()
         title_l = (role.job_title or "").lower()
-        is_pinned_role = ("chevrolet alabang" in company_l and "parts" in title_l)
+        is_pinned_role = ("chevrolet alabang" in company_l and "parts consultant" in title_l and "warehouse" not in title_l)
 
         if not is_recent and not is_pinned_role and not include_empty_roles:
             continue
