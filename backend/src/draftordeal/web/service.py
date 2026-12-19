@@ -1,4 +1,5 @@
-﻿from __future__ import annotations
+from __future__ import annotations
+import os
 
 from dataclasses import dataclass
 from pathlib import Path
@@ -16,7 +17,8 @@ from draftordeal.cli import DEFAULT_SUMMARY, _slugify_name
 from draftordeal.infrastructure.excel_loader import build_master_profile, load_workbook_sheets
 from draftordeal.infrastructure.synonym_loader import load_synonym_map
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+env_root = os.environ.get("DRAFTORDEAL_REPO_ROOT", "").strip()
+REPO_ROOT = Path(env_root).resolve() if env_root else Path(__file__).resolve().parents[4]
 DEFAULT_PROFILE_PATH = REPO_ROOT / "data" / "masterlist.xlsx"
 DEFAULT_JD_PATH = REPO_ROOT / "data" / "jd.txt"
 DEFAULT_SYNONYMS_PATH = REPO_ROOT / "config" / "synonyms.json"
