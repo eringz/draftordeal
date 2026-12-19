@@ -185,14 +185,18 @@ def group_selected_facts_by_role(
             reference_year=active_year,
         )
         matched_facts = facts_by_role.get(role.id, [])
-        if not is_recent and not include_empty_roles:
+        company_l = (role.company or "").lower()
+        title_l = (role.job_title or "").lower()
+        is_pinned_role = ("chevrolet alabang" in company_l and "parts" in title_l)
+
+        if not is_recent and not is_pinned_role and not include_empty_roles:
             continue
 
         if matched_facts:
             grouped.append(TailoredExperienceGroup(role=role, facts=matched_facts))
             continue
 
-        if is_recent:
+        if is_recent or is_pinned_role:
             fallback_facts = (
                 _build_fallback_facts_for_role(
                     role.id,
